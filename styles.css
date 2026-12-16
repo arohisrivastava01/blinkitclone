@@ -21,7 +21,7 @@ button { cursor: pointer; }
 
 .site-header { position: sticky; z-index: 20; top: 0; background: var(--white); border-bottom: 1px solid var(--border); }
 .header-inner { min-height: 76px; width: min(1440px, calc(100% - 48px)); margin: auto; display: flex; align-items: center; gap: 30px; }
-.brand { min-width: 115px; display: inline-flex; align-items: center; color: var(--yellow); text-decoration: none; font-size: 32px; font-weight: 900; letter-spacing: -2px; }
+.brand { min-width: 64px; display: inline-flex; align-items: center; color: var(--yellow); text-decoration: none; font-size: 32px; font-weight: 900; letter-spacing: -2px; }
 .brand strong { color: var(--green); }
 .brand-logo { display: block; width: 64px; height: 64px; aspect-ratio: 1; object-fit: contain; }
 .delivery-selector { flex: 0 0 205px; padding: 8px 0; border: 0; background: transparent; text-align: left; }
