@@ -3,7 +3,7 @@
 
   const $ = (selector) => document.querySelector(selector);
   const modalBackdrop = $("#modalBackdrop");
-  const dialogs = [$("#locationDialog"), $("#loginDialog"), $("#infoDialog"), $("#productDialog")];
+  const dialogs = [$("#locationDialog"), $("#loginDialog"), $("#infoDialog"), $("#productDialog"), $("#checkoutDialog"), $("#trackingDialog")];
   const toast = $("#toast");
   let toastTimer;
   let locationAddress = localStorage.getItem("blinkit-location") || "";
@@ -15,6 +15,8 @@
   let sortMode = "relevance";
   let appliedCoupon = localStorage.getItem("blinkit-coupon") || "";
   let deliveryTip = 0;
+  let orderHistory = [];
+  let trackingTimer = 0;
   const productDetails = {
     milk: { manufacturer: "Gujarat Cooperative Milk Marketing Federation", shelfLife: "2 days · Keep refrigerated", packs: [["500 ml", 28], ["1 L", 54]], highlights: ["Pasteurised toned milk", "Rich in calcium and protein"] },
     "orange-juice": { manufacturer: "Dabur India Ltd.", shelfLife: "6 months · Refrigerate after opening", packs: [["1 L", 110], ["200 ml", 30]], highlights: ["Made from real fruit juice", "No added preservatives"] },
@@ -65,6 +67,15 @@
     { id: "dog-food", name: "Pedigree Adult Dog Food", size: "400 g", price: 110, mrp: 125, category: "pet", visual: "🐕", discount: 12 },
     { id: "paan", name: "Meetha Paan (Pack of 2)", size: "2 pieces", price: 60, mrp: 70, category: "paan", visual: "🌿", discount: 14 }
   ];
+  const catalogShelves = [
+    { title: "Daily essentials", categories: ["dairy", "bakery"] },
+    { title: "Fresh fruits & vegetables", categories: ["produce"] },
+    { title: "Drinks, snacks & treats", categories: ["drinks", "snacks", "sweets"] },
+    { title: "Breakfast & beverages", categories: ["breakfast", "beverages"] },
+    { title: "Pantry, protein & more", categories: ["staples", "masala", "sauces", "healthy", "meat", "paan"] },
+    { title: "Home & personal care", categories: ["cleaning", "home", "personal"] },
+    { title: "Baby, wellness & pets", categories: ["baby", "pharma", "pet"] }
+  ];
   const savedCart = localStorage.getItem("blinkit-cart");
   if (savedCart) {
     try {
@@ -86,6 +97,19 @@
     localStorage.removeItem("blinkit-coupon");
     appliedCoupon = "";
   }
+  const savedOrders = localStorage.getItem("blinkit-orders");
+  if (savedOrders) {
+    try {
+      const parsedOrders = JSON.parse(savedOrders);
+      if (!Array.isArray(parsedOrders)) throw new TypeError("Saved order history must be a list.");
+      orderHistory = parsedOrders.filter((order) => order && typeof order.id === "string" && Array.isArray(order.items));
+    } catch (error) {
+      console.error("Could not restore saved order history.", error);
+      showToast("Saved order history could not be loaded.");
+      localStorage.removeItem("blinkit-orders");
+    }
+  }
+  $("#footerCategories").innerHTML = categories.map((item) => `<a href="#catalog" data-filter="${item.key}">${item.name}</a>`).join("");
 
   function showToast(message) {
     toast.textContent = message;
@@ -203,8 +227,14 @@
   $("#ordersButton").addEventListener("click", () => {
     $("#accountMenu").hidden = true;
     $("#infoTitle").textContent = "Order history";
-    $("#infoContent").innerHTML = "<p>Your past orders will appear here.</p>";
+    renderOrderHistory();
     openDialog($("#infoDialog"));
+  });
+  $("#infoContent").addEventListener("click", (event) => {
+    const trackButton = event.target.closest("[data-track-order]");
+    if (!trackButton) return;
+    const order = orderHistory.find((item) => item.id === trackButton.dataset.trackOrder);
+    if (order) openOrderTracking(order);
   });
   modalBackdrop.addEventListener("click", (event) => {
     if (event.target === modalBackdrop || event.target.closest("[data-close]")) closeDialogs();
@@ -292,31 +322,38 @@
     </article>`;
   }
 
-  function renderCart() {
+  function getBillTotals() {
     const entries = Object.entries(cart).filter(([, quantity]) => quantity > 0);
     const count = entries.reduce((sum, [, quantity]) => sum + quantity, 0);
-    const total = entries.reduce((sum, [id, quantity]) => sum + products.find((product) => product.id === id).price * quantity, 0);
+    const subtotal = entries.reduce((sum, [id, quantity]) => sum + products.find((product) => product.id === id).price * quantity, 0);
     const savings = entries.reduce((sum, [id, quantity]) => {
       const product = products.find((item) => item.id === id);
       return sum + Math.max(0, product.mrp - product.price) * quantity;
     }, 0);
-    const delivery = total >= 199 || total === 0 ? 0 : 25;
-    const handling = total ? 4 : 0;
-    const smallCart = total > 0 && total < 99 ? 20 : 0;
+    const delivery = subtotal >= 199 || subtotal === 0 ? 0 : 25;
+    const handling = subtotal ? 4 : 0;
+    const smallCart = subtotal > 0 && subtotal < 99 ? 20 : 0;
     let couponDiscount = 0;
-    let couponMessage = "";
     if (appliedCoupon === "BLINKIT50") {
-      if (total >= 299) couponDiscount = 50;
-      else couponMessage = "Add items worth ₹" + (299 - total) + " more to use BLINKIT50.";
+      if (subtotal >= 299) couponDiscount = 50;
     } else if (appliedCoupon === "FIRST10") {
-      couponDiscount = Math.round(total * 0.1);
+      couponDiscount = Math.round(subtotal * 0.1);
     }
-    const grandTotal = Math.max(0, total + delivery + handling + smallCart + deliveryTip - couponDiscount);
+    const grandTotal = Math.max(0, subtotal + delivery + handling + smallCart + deliveryTip - couponDiscount);
+    return { entries, count, subtotal, savings, delivery, handling, smallCart, couponDiscount, grandTotal };
+  }
+
+  function renderCart() {
+    const totals = getBillTotals();
+    const couponMessage = appliedCoupon === "BLINKIT50" && !totals.couponDiscount
+      ? `Add items worth ₹${299 - totals.subtotal} more to use BLINKIT50.`
+      : "";
+    const { entries, count, subtotal, savings, delivery, handling, smallCart, couponDiscount, grandTotal } = totals;
     $("#cartCount").textContent = count;
     $("#cartTotal").textContent = `₹${grandTotal}`;
     $("#drawerSubtitle").textContent = count ? `${count} item${count === 1 ? "" : "s"} in your cart` : "Your cart is waiting";
     $("#checkoutTrigger").disabled = count === 0;
-    $("#billItemsTotal").textContent = `₹${total}`;
+    $("#billItemsTotal").textContent = `₹${subtotal}`;
     $("#savingsLabel").textContent = savings ? `You save ₹${savings}` : "";
     $("#deliveryCharge").textContent = delivery ? `₹${delivery}` : "FREE";
     $("#handlingCharge").textContent = `₹${handling}`;
@@ -327,9 +364,9 @@
     $("#tipDisplay").textContent = `₹${deliveryTip}`;
     $("#couponInput").value = appliedCoupon;
     $("#couponMessage").textContent = couponMessage || (appliedCoupon && couponDiscount ? `${appliedCoupon} applied` : "");
-    $("#deliveryMessage").textContent = total >= 199 ? "You unlocked free delivery!" : "Free delivery above ₹199";
-    $("#deliveryRemaining").textContent = total >= 199 ? "" : `Add ₹${199 - total} more`;
-    $("#deliveryProgressBar").style.width = `${Math.min(100, (total / 199) * 100)}%`;
+    $("#deliveryMessage").textContent = subtotal >= 199 ? "You unlocked free delivery!" : "Free delivery above ₹199";
+    $("#deliveryRemaining").textContent = subtotal >= 199 ? "" : `Add ₹${199 - subtotal} more`;
+    $("#deliveryProgressBar").style.width = `${Math.min(100, (subtotal / 199) * 100)}%`;
     $("#cartItems").innerHTML = entries.length ? entries.map(([id, quantity]) => {
       const product = products.find((item) => item.id === id);
       return `<div class="cart-item"><span class="cart-item-visual">${product.visual}</span><div class="cart-item-info"><strong>${product.name}</strong><small>${product.size} · ₹${product.price}</small></div><div class="quantity-control"><button type="button" data-cart-action="decrement" data-product-id="${id}">−</button><strong>${quantity}</strong><button type="button" data-cart-action="increment" data-product-id="${id}">+</button></div></div>`;
@@ -352,7 +389,7 @@
       renderCart();
       return;
     }
-    if (code === "BLINKIT50" && Object.entries(cart).reduce((sum, [id, qty]) => sum + products.find((product) => product.id === id).price * qty, 0) < 299) {
+    if (code === "BLINKIT50" && getBillTotals().subtotal < 299) {
       $("#couponMessage").textContent = "BLINKIT50 applies to orders above ₹299.";
       return;
     }
@@ -389,23 +426,21 @@
     $("#catalogTitle").textContent = query ? "Search results" : category ? category.name : activeFilter === "all" ? "Popular near you" : `${activeFilter[0].toUpperCase()}${activeFilter.slice(1)} picks`;
     $("#resultsLabel").textContent = query ? `${filtered.length} result${filtered.length === 1 ? "" : "s"} for “${$("#searchInput").value.trim()}”` : `${filtered.length} products available`;
     $("#categoryGrid").innerHTML = categories.map((item) => `<button type="button" class="category-tile${activeFilter === item.key ? " active" : ""}" data-category="${item.key}" aria-pressed="${activeFilter === item.key}"><span class="category-icon">${item.icon}</span><span class="category-name">${item.name}</span></button>`).join("");
-    const groups = query || activeFilter !== "all" ? [["", filtered]] : categories.map((item) => [item.name, filtered.filter((product) => product.category === item.key)]).filter(([, items]) => items.length);
+    const groups = query || activeFilter !== "all"
+      ? [{ title: "", items: filtered }]
+      : catalogShelves.map((shelf) => ({
+        title: shelf.title,
+        items: filtered.filter((product) => shelf.categories.includes(product.category))
+      })).filter((group) => group.items.length);
     $("#emptyState").hidden = filtered.length !== 0;
     $("#productRows").hidden = filtered.length === 0;
-    $("#productRows").innerHTML = groups.map(([title, items]) => `<section class="product-row">
-      ${title ? `<div class="row-heading"><h3>${title}</h3><button type="button" class="text-button see-all" data-category="${categories.find((item) => item.name === title).key}" aria-expanded="false">See all →</button></div>` : ""}
-      <div class="product-grid">${items.slice(0, title ? 6 : items.length).map(productCard).join("")}</div>
-      ${title && items.length > 6 ? `<div class="product-grid extra-products" hidden>${items.slice(6).map(productCard).join("")}</div>` : ""}
+    $("#productRows").innerHTML = groups.map(({ title, items }) => `<section class="product-row">
+      ${title ? `<div class="row-heading"><h3>${title}</h3>${items.length > 4 ? `<button type="button" class="text-button see-all" aria-expanded="false">See all →</button>` : ""}</div>` : ""}
+      <div class="product-grid">${items.slice(0, title ? 4 : items.length).map(productCard).join("")}</div>
+      ${title && items.length > 4 ? `<div class="product-grid extra-products" hidden>${items.slice(4).map(productCard).join("")}</div>` : ""}
     </section>`).join("");
     $("#productRows").querySelectorAll(".see-all").forEach((button) => button.addEventListener("click", () => {
       const extra = button.closest(".product-row").querySelector(".extra-products");
-      if (!extra) {
-        activeFilter = button.dataset.category;
-        query = "";
-        $("#searchInput").value = "";
-        renderCatalog();
-        return;
-      }
       const expanded = extra.hidden;
       extra.hidden = !expanded;
       button.textContent = expanded ? "Show less ↑" : "See all →";
@@ -473,4 +508,93 @@
   }
   $("#closeCart").addEventListener("click", closeCart);
   $("#drawerBackdrop").addEventListener("click", closeCart);
+
+  $("#checkoutTrigger").addEventListener("click", () => {
+    const totals = getBillTotals();
+    $("#checkoutAddress").value = locationAddress;
+    $("#checkoutSummary").textContent = `${totals.count} items · Total ₹${totals.grandTotal}`;
+    $("#checkoutMessage").textContent = "";
+    openDialog($("#checkoutDialog"));
+  });
+  $("#checkoutForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const address = $("#checkoutAddress").value.trim();
+    const totals = getBillTotals();
+    if (!totals.count || !address) {
+      $("#checkoutMessage").textContent = "Add items and confirm a delivery address before placing your order.";
+      return;
+    }
+    const paymentMethod = new FormData($("#checkoutForm")).get("paymentMethod");
+    const order = {
+      id: `BLK${Date.now().toString(36).toUpperCase()}`,
+      createdAt: Date.now(),
+      address,
+      paymentMethod,
+      subtotal: totals.subtotal,
+      total: totals.grandTotal,
+      status: "confirmed",
+      items: totals.entries.map(([id, quantity]) => {
+        const product = products.find((item) => item.id === id);
+        return { id, name: product.name, size: product.size, price: product.price, quantity, visual: product.visual };
+      })
+    };
+    orderHistory.unshift(order);
+    localStorage.setItem("blinkit-orders", JSON.stringify(orderHistory));
+    locationAddress = address;
+    localStorage.setItem("blinkit-location", address);
+    $("#headerAddress").innerHTML = `${escapeHtml(address)} <span aria-hidden="true">⌄</span>`;
+    cart = {};
+    localStorage.setItem("blinkit-cart", JSON.stringify(cart));
+    appliedCoupon = "";
+    localStorage.removeItem("blinkit-coupon");
+    deliveryTip = 0;
+    renderCart();
+    closeDialogs();
+    closeCart();
+    openOrderTracking(order);
+    showToast("Order placed successfully!");
+  });
+
+  function renderOrderHistory() {
+    $("#infoContent").innerHTML = orderHistory.length ? orderHistory.map((order) => {
+      const itemSummary = order.items.map((item) => `${escapeHtml(item.name)} × ${item.quantity}`).join(", ");
+      const date = new Date(order.createdAt).toLocaleString();
+      const delivered = Date.now() - order.createdAt >= 600000;
+      return `<article class="order-history-card"><div><strong>Order ${escapeHtml(order.id)}</strong><small>${escapeHtml(date)} · ₹${Number(order.total) || 0}</small></div><p>${itemSummary}</p><span class="order-status">${delivered ? "Delivered" : "In progress"}</span><button class="text-button" type="button" data-track-order="${escapeHtml(order.id)}">${delivered ? "View order" : "Track order"} →</button></article>`;
+    }).join("") : "<p>Your past orders will appear here once you place an order.</p>";
+  }
+
+  function openOrderTracking(order) {
+    openDialog($("#trackingDialog"));
+    renderOrderTracking(order);
+    clearInterval(trackingTimer);
+    if (Date.now() - order.createdAt < 600000) {
+      trackingTimer = setInterval(() => renderOrderTracking(order), 1000);
+    }
+  }
+
+  function renderOrderTracking(order) {
+    const elapsed = Math.max(0, Math.floor((Date.now() - order.createdAt) / 1000));
+    const remaining = Math.max(0, 600 - elapsed);
+    const currentStep = elapsed >= 600 ? 3 : elapsed >= 180 ? 2 : elapsed >= 60 ? 1 : 0;
+    const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
+    const seconds = (remaining % 60).toString().padStart(2, "0");
+    $("#countdownDisplay").textContent = `${minutes}:${seconds}`;
+    $("#trackingOrderNumber").textContent = `Order ${order.id} · ${order.items.length} product${order.items.length === 1 ? "" : "s"} · ₹${order.total}`;
+    $("#trackingAddress").textContent = `Delivering to: ${order.address}`;
+    $("#trackingTitle").textContent = currentStep === 3 ? "Your order has been delivered!" : "Your order is on its way!";
+    const steps = Array.from($("#trackingSteps").querySelectorAll("li"));
+    steps.forEach((step, index) => {
+      step.classList.toggle("complete", index < currentStep);
+      step.classList.toggle("current", index === currentStep);
+      step.querySelector(".step-marker").textContent = index < currentStep ? "✓" : String(index + 1);
+    });
+    order.status = currentStep === 3 ? "delivered" : ["confirmed", "packing", "onway"][currentStep];
+    const savedOrder = orderHistory.find((item) => item.id === order.id);
+    if (savedOrder && savedOrder.status !== order.status) {
+      savedOrder.status = order.status;
+      localStorage.setItem("blinkit-orders", JSON.stringify(orderHistory));
+    }
+    if (currentStep === 3) clearInterval(trackingTimer);
+  }
 })();

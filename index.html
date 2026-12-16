@@ -86,9 +86,15 @@
 
   <footer class="site-footer">
     <div class="page-width footer-content">
-      <a class="brand footer-brand" href="#" data-filter="all"><span>blink</span><strong>it</strong></a>
-      <p>Groceries and daily essentials, delivered at lightning speed.</p>
-      <small>© 2026 Blinkit clone demo. This is an independent, non-commercial frontend project.</small>
+      <div class="footer-about">
+        <a class="brand footer-brand" href="#" data-filter="all"><span>blink</span><strong>it</strong></a>
+        <p>Groceries and daily essentials, delivered at lightning speed.</p>
+        <div class="store-badges"><a href="#app" aria-label="Download on the App Store"> App Store</a><a href="#app" aria-label="Get it on Google Play">▶ Google Play</a></div>
+        <div class="social-links" aria-label="Social links"><a href="#social" aria-label="Instagram">◎</a><a href="#social" aria-label="Facebook">f</a><a href="#social" aria-label="X">𝕏</a></div>
+      </div>
+      <div class="footer-column"><h3>Useful Links</h3><a href="#catalog">About</a><a href="#catalog">Careers</a><a href="#catalog">Press</a><a href="#catalog">Blog</a><a href="#catalog">Privacy</a></div>
+      <div class="footer-column footer-categories"><h3>Categories</h3><div id="footerCategories"></div></div>
+      <small class="footer-disclaimer">© 2026 Blinkit clone demo. Blinkit is a trademark of its respective owner. This independent frontend project is for demonstration only; no real orders, payments, or delivery services are provided.</small>
     </div>
   </footer>
 
@@ -126,6 +132,38 @@
     <section class="dialog product-dialog" id="productDialog" role="dialog" aria-modal="true" aria-labelledby="productDetailTitle" hidden>
       <button class="dialog-close" type="button" data-close aria-label="Close">×</button>
       <div id="productDetailContent"></div>
+    </section>
+    <section class="dialog checkout-dialog" id="checkoutDialog" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" hidden>
+      <button class="dialog-close" type="button" data-close aria-label="Close">×</button>
+      <span class="dialog-icon">🛵</span><h2 id="checkoutTitle">Confirm your order</h2>
+      <p>You're just a few minutes away from your delivery.</p>
+      <form id="checkoutForm">
+        <label class="field-label" for="checkoutAddress">Delivery address</label>
+        <textarea id="checkoutAddress" class="field-control checkout-address" rows="2" required placeholder="Enter your delivery address"></textarea>
+        <p class="checkout-summary" id="checkoutSummary"></p>
+        <fieldset class="payment-options">
+          <legend>Choose payment method</legend>
+          <label><input type="radio" name="paymentMethod" value="UPI / QR" checked><span>📱 UPI / QR</span></label>
+          <label><input type="radio" name="paymentMethod" value="Card"><span>💳 Card</span></label>
+          <label><input type="radio" name="paymentMethod" value="Wallets"><span>👛 Wallets</span></label>
+          <label><input type="radio" name="paymentMethod" value="Cash on Delivery"><span>💵 Cash on Delivery</span></label>
+        </fieldset>
+        <button class="primary-button full-button" id="placeOrder" type="submit">Place order</button>
+      </form>
+      <p class="form-message" id="checkoutMessage" role="status"></p>
+    </section>
+    <section class="dialog tracking-dialog" id="trackingDialog" role="dialog" aria-modal="true" aria-labelledby="trackingTitle" hidden>
+      <button class="dialog-close" type="button" data-close aria-label="Close">×</button>
+      <span class="dialog-icon">📦</span><h2 id="trackingTitle">Your order is on its way!</h2>
+      <p id="trackingOrderNumber"></p>
+      <div class="tracking-countdown"><span>Estimated delivery in</span><strong id="countdownDisplay">10:00</strong></div>
+      <ol class="tracking-steps" id="trackingSteps">
+        <li data-step="confirmed"><span class="step-marker">✓</span><div><strong>Order Confirmed</strong><small>We've received your order</small></div></li>
+        <li data-step="packing"><span class="step-marker">2</span><div><strong>Packing items</strong><small>Your items are being packed</small></div></li>
+        <li data-step="onway"><span class="step-marker">3</span><div><strong>Partner on the way</strong><small>Your delivery partner is on the way</small></div></li>
+        <li data-step="delivered"><span class="step-marker">4</span><div><strong>Delivered</strong><small>Enjoy your order!</small></div></li>
+      </ol>
+      <p class="tracking-address" id="trackingAddress"></p>
     </section>
   </div>
 
