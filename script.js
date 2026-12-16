@@ -13,6 +13,8 @@
   let cart = {};
   let selectedProductId = "";
   let sortMode = "relevance";
+  let appliedCoupon = localStorage.getItem("blinkit-coupon") || "";
+  let deliveryTip = 0;
   const productDetails = {
     milk: { manufacturer: "Gujarat Cooperative Milk Marketing Federation", shelfLife: "2 days · Keep refrigerated", packs: [["500 ml", 28], ["1 L", 54]], highlights: ["Pasteurised toned milk", "Rich in calcium and protein"] },
     "orange-juice": { manufacturer: "Dabur India Ltd.", shelfLife: "6 months · Refrigerate after opening", packs: [["1 L", 110], ["200 ml", 30]], highlights: ["Made from real fruit juice", "No added preservatives"] },
@@ -63,6 +65,27 @@
     { id: "dog-food", name: "Pedigree Adult Dog Food", size: "400 g", price: 110, mrp: 125, category: "pet", visual: "🐕", discount: 12 },
     { id: "paan", name: "Meetha Paan (Pack of 2)", size: "2 pieces", price: 60, mrp: 70, category: "paan", visual: "🌿", discount: 14 }
   ];
+  const savedCart = localStorage.getItem("blinkit-cart");
+  if (savedCart) {
+    try {
+      const parsedCart = JSON.parse(savedCart);
+      if (parsedCart && typeof parsedCart === "object" && !Array.isArray(parsedCart)) {
+        cart = Object.fromEntries(Object.entries(parsedCart).filter(([id, quantity]) =>
+          products.some((product) => product.id === id) && Number.isInteger(quantity) && quantity > 0
+        ));
+      } else {
+        throw new TypeError("Saved cart must be an object of product quantities.");
+      }
+    } catch (error) {
+      console.error("Could not restore the saved cart.", error);
+      showToast("Saved cart data could not be loaded.");
+      localStorage.removeItem("blinkit-cart");
+    }
+  }
+  if (appliedCoupon && !["BLINKIT50", "FIRST10"].includes(appliedCoupon)) {
+    localStorage.removeItem("blinkit-coupon");
+    appliedCoupon = "";
+  }
 
   function showToast(message) {
     toast.textContent = message;
@@ -251,6 +274,7 @@
   function setQuantity(id, amount) {
     if (amount > 0) cart[id] = amount;
     else delete cart[id];
+    localStorage.setItem("blinkit-cart", JSON.stringify(cart));
     renderCatalog();
     renderCart();
     if (selectedProductId) renderProductDetail(selectedProductId);
@@ -272,10 +296,40 @@
     const entries = Object.entries(cart).filter(([, quantity]) => quantity > 0);
     const count = entries.reduce((sum, [, quantity]) => sum + quantity, 0);
     const total = entries.reduce((sum, [id, quantity]) => sum + products.find((product) => product.id === id).price * quantity, 0);
+    const savings = entries.reduce((sum, [id, quantity]) => {
+      const product = products.find((item) => item.id === id);
+      return sum + Math.max(0, product.mrp - product.price) * quantity;
+    }, 0);
+    const delivery = total >= 199 || total === 0 ? 0 : 25;
+    const handling = total ? 4 : 0;
+    const smallCart = total > 0 && total < 99 ? 20 : 0;
+    let couponDiscount = 0;
+    let couponMessage = "";
+    if (appliedCoupon === "BLINKIT50") {
+      if (total >= 299) couponDiscount = 50;
+      else couponMessage = "Add items worth ₹" + (299 - total) + " more to use BLINKIT50.";
+    } else if (appliedCoupon === "FIRST10") {
+      couponDiscount = Math.round(total * 0.1);
+    }
+    const grandTotal = Math.max(0, total + delivery + handling + smallCart + deliveryTip - couponDiscount);
     $("#cartCount").textContent = count;
-    $("#cartTotal").textContent = `₹${total}`;
+    $("#cartTotal").textContent = `₹${grandTotal}`;
     $("#drawerSubtitle").textContent = count ? `${count} item${count === 1 ? "" : "s"} in your cart` : "Your cart is waiting";
     $("#checkoutTrigger").disabled = count === 0;
+    $("#billItemsTotal").textContent = `₹${total}`;
+    $("#savingsLabel").textContent = savings ? `You save ₹${savings}` : "";
+    $("#deliveryCharge").textContent = delivery ? `₹${delivery}` : "FREE";
+    $("#handlingCharge").textContent = `₹${handling}`;
+    $("#smallCartRow").hidden = !smallCart;
+    $("#smallCartCharge").textContent = `₹${smallCart}`;
+    $("#couponDiscountRow").hidden = !couponDiscount;
+    $("#couponDiscount").textContent = `−₹${couponDiscount}`;
+    $("#tipDisplay").textContent = `₹${deliveryTip}`;
+    $("#couponInput").value = appliedCoupon;
+    $("#couponMessage").textContent = couponMessage || (appliedCoupon && couponDiscount ? `${appliedCoupon} applied` : "");
+    $("#deliveryMessage").textContent = total >= 199 ? "You unlocked free delivery!" : "Free delivery above ₹199";
+    $("#deliveryRemaining").textContent = total >= 199 ? "" : `Add ₹${199 - total} more`;
+    $("#deliveryProgressBar").style.width = `${Math.min(100, (total / 199) * 100)}%`;
     $("#cartItems").innerHTML = entries.length ? entries.map(([id, quantity]) => {
       const product = products.find((item) => item.id === id);
       return `<div class="cart-item"><span class="cart-item-visual">${product.visual}</span><div class="cart-item-info"><strong>${product.name}</strong><small>${product.size} · ₹${product.price}</small></div><div class="quantity-control"><button type="button" data-cart-action="decrement" data-product-id="${id}">−</button><strong>${quantity}</strong><button type="button" data-cart-action="increment" data-product-id="${id}">+</button></div></div>`;
@@ -287,6 +341,37 @@
     if (!control) return;
     const amount = (cart[control.dataset.productId] || 0) + (control.dataset.cartAction === "increment" ? 1 : -1);
     setQuantity(control.dataset.productId, amount);
+  });
+
+  $("#applyCoupon").addEventListener("click", () => {
+    const code = $("#couponInput").value.trim().toUpperCase();
+    if (!["BLINKIT50", "FIRST10"].includes(code)) {
+      appliedCoupon = "";
+      localStorage.removeItem("blinkit-coupon");
+      $("#couponMessage").textContent = "Enter a valid code: BLINKIT50 or FIRST10.";
+      renderCart();
+      return;
+    }
+    if (code === "BLINKIT50" && Object.entries(cart).reduce((sum, [id, qty]) => sum + products.find((product) => product.id === id).price * qty, 0) < 299) {
+      $("#couponMessage").textContent = "BLINKIT50 applies to orders above ₹299.";
+      return;
+    }
+    appliedCoupon = code;
+    localStorage.setItem("blinkit-coupon", code);
+    renderCart();
+  });
+  $("#couponInput").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      $("#applyCoupon").click();
+    }
+  });
+  document.querySelector(".tip-options").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-tip]");
+    if (!button) return;
+    deliveryTip = Number(button.dataset.tip);
+    document.querySelectorAll("[data-tip]").forEach((option) => option.classList.toggle("selected", option === button));
+    renderCart();
   });
 
   function renderCatalog() {
@@ -378,10 +463,14 @@
     $("#cartDrawer").classList.add("open");
     $("#cartDrawer").setAttribute("aria-hidden", "false");
     document.body.classList.add("drawer-open");
+    $("#drawerBackdrop").hidden = false;
   });
-  $("#closeCart").addEventListener("click", () => {
+  function closeCart() {
     $("#cartDrawer").classList.remove("open");
     $("#cartDrawer").setAttribute("aria-hidden", "true");
     document.body.classList.remove("drawer-open");
-  });
+    $("#drawerBackdrop").hidden = true;
+  }
+  $("#closeCart").addEventListener("click", closeCart);
+  $("#drawerBackdrop").addEventListener("click", closeCart);
 })();

@@ -131,9 +131,35 @@
 
   <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart" aria-hidden="true">
     <div class="drawer-header"><div><h2>My Cart</h2><p id="drawerSubtitle">Your cart is waiting</p></div><button id="closeCart" class="dialog-close" type="button" aria-label="Close cart">×</button></div>
+    <div class="delivery-progress">
+      <div class="delivery-progress-copy"><strong id="deliveryMessage">Free delivery above ₹199</strong><span id="deliveryRemaining"></span></div>
+      <div class="progress-track"><span id="deliveryProgressBar"></span></div>
+    </div>
     <div id="cartItems" class="cart-items"><div class="cart-empty"><span>🛒</span><h3>Your cart is empty</h3><p>Add some delicious groceries to get started.</p></div></div>
-    <div class="drawer-footer"><div class="drawer-total"><span>Subtotal</span><strong id="cartTotal">₹0</strong></div><button class="primary-button full-button" id="checkoutTrigger" type="button" disabled>Proceed to Pay</button></div>
+    <div class="drawer-footer">
+      <div class="coupon-box">
+        <label for="couponInput">Have a promo code?</label>
+        <div class="coupon-entry"><input id="couponInput" placeholder="Enter code" autocomplete="off"><button type="button" id="applyCoupon">Apply</button></div>
+        <p id="couponMessage" role="status"></p>
+      </div>
+      <div class="bill-details">
+        <h3>Bill Details</h3>
+        <div class="bill-row"><span>Items total <small id="savingsLabel"></small></span><strong id="billItemsTotal">₹0</strong></div>
+        <div class="bill-row"><span>Delivery charge</span><strong id="deliveryCharge">₹0</strong></div>
+        <div class="bill-row"><span>Handling charge</span><strong id="handlingCharge">₹0</strong></div>
+        <div class="bill-row" id="smallCartRow" hidden><span>Small cart fee</span><strong id="smallCartCharge">₹0</strong></div>
+        <div class="bill-row coupon-discount-row" id="couponDiscountRow" hidden><span>Coupon discount</span><strong id="couponDiscount">−₹0</strong></div>
+        <div class="bill-row"><span>Delivery partner tip</span><strong id="tipDisplay">₹0</strong></div>
+        <div class="tip-options" aria-label="Choose a delivery partner tip">
+          <button type="button" data-tip="10">₹10</button><button type="button" data-tip="20">₹20</button><button type="button" data-tip="30">₹30</button><button type="button" data-tip="50">₹50</button><button type="button" data-tip="0">No tip</button>
+        </div>
+        <div class="bill-row bill-grand-total"><span>Grand total</span><strong id="cartTotal">₹0</strong></div>
+      </div>
+      <p class="cancellation-note">Cancellation policy: orders can be cancelled before the delivery partner starts the trip.</p>
+      <button class="primary-button full-button" id="checkoutTrigger" type="button" disabled>Proceed to Pay</button>
+    </div>
   </aside>
+  <button class="drawer-backdrop" id="drawerBackdrop" type="button" aria-label="Close cart" hidden></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
