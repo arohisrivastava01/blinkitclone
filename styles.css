@@ -98,6 +98,8 @@ button { cursor: pointer; }
 
 body.drawer-open { overflow: hidden; }
 
+.footer-brand .brand-logo { width: 52px; height: 52px; }
+
 @media (max-width: 1000px) {
   .header-inner { gap: 16px; }.delivery-selector { flex-basis: 175px; }.category-grid { grid-template-columns: repeat(5, 1fr); }.product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
