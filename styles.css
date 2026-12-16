@@ -24,6 +24,7 @@ button { cursor: pointer; }
 .brand { min-width: 64px; display: inline-flex; align-items: center; text-decoration: none; }
 .brand-logo { display: block; width: 64px; height: 64px; aspect-ratio: 1; object-fit: contain; transition: opacity .16s ease; }
 .brand:hover .brand-logo { opacity: .88; }
+.brand:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 12px; }
 .delivery-selector { flex: 0 0 205px; padding: 8px 0; border: 0; background: transparent; text-align: left; }
 .delivery-selector strong { display: block; margin-bottom: 5px; font-size: 14px; }
 .delivery-selector > span { color: var(--muted); font-size: 12px; }
