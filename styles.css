@@ -105,6 +105,7 @@ body.drawer-open { overflow: hidden; }
   .header-inner { gap: 16px; }.header-inner .brand-logo { width: 56px; height: 56px; }.delivery-selector { flex-basis: 175px; }.category-grid { grid-template-columns: repeat(5, 1fr); }.product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
+  .header-inner .brand-logo { width: 44px; height: 44px; }.footer-brand .brand-logo { width: 48px; height: 48px; }
   html { scroll-padding-top: 135px; }.page-width { width: min(100% - 28px, 520px); }
   .header-inner { width: calc(100% - 24px); min-height: 112px; display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: 52px 46px; gap: 0 10px; }
   .brand { min-width: auto; font-size: 29px; }.delivery-selector { grid-column: 2 / 4; grid-row: 1; flex-basis: auto; }.delivery-selector strong { font-size: 12px; }.delivery-selector > span { font-size: 11px; }
