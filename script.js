@@ -3,7 +3,7 @@
 
   const $ = (selector) => document.querySelector(selector);
   const modalBackdrop = $("#modalBackdrop");
-  const dialogs = [$("#locationDialog"), $("#loginDialog"), $("#infoDialog")];
+  const dialogs = [$("#locationDialog"), $("#loginDialog"), $("#infoDialog"), $("#productDialog")];
   const toast = $("#toast");
   let toastTimer;
   let locationAddress = localStorage.getItem("blinkit-location") || "";
@@ -11,6 +11,15 @@
   let query = "";
   let activeFilter = "all";
   let cart = {};
+  let selectedProductId = "";
+  let sortMode = "relevance";
+  const productDetails = {
+    milk: { manufacturer: "Gujarat Cooperative Milk Marketing Federation", shelfLife: "2 days · Keep refrigerated", packs: [["500 ml", 28], ["1 L", 54]], highlights: ["Pasteurised toned milk", "Rich in calcium and protein"] },
+    "orange-juice": { manufacturer: "Dabur India Ltd.", shelfLife: "6 months · Refrigerate after opening", packs: [["1 L", 110], ["200 ml", 30]], highlights: ["Made from real fruit juice", "No added preservatives"] },
+    eggs: { manufacturer: "Farm Fresh Foods", shelfLife: "14 days · Keep refrigerated", packs: [["6 pieces", 54], ["12 pieces", 102]], highlights: ["Naturally rich in protein", "Farm fresh selection"] },
+    banana: { manufacturer: "Sourced from local farms", shelfLife: "3-5 days · Store at room temperature", packs: [["6 pieces", 42], ["12 pieces", 80]], highlights: ["Naturally ripened", "Hand-picked fresh produce"] },
+    bread: { manufacturer: "Modern Food Enterprises", shelfLife: "4 days · Store in a cool, dry place", packs: [["400 g", 35], ["700 g", 55]], highlights: ["Soft and fresh", "Great for everyday sandwiches"] }
+  };
   const categories = [
     ["Paan Corner", "🌿", "paan"], ["Dairy, Bread & Eggs", "🥛", "dairy"], ["Fruits & Vegetables", "🥑", "produce"],
     ["Cold Drinks & Juices", "🧃", "drinks"], ["Snacks & Munchies", "🍿", "snacks"], ["Breakfast & Instant Food", "🥣", "breakfast"],
@@ -230,9 +239,13 @@
 
   $("#productRows").addEventListener("click", (event) => {
     const control = event.target.closest("[data-quantity-action]");
-    if (!control) return;
-    const id = control.dataset.productId;
-    setQuantity(id, (cart[id] || 0) + (control.dataset.quantityAction === "add" ? 1 : control.dataset.quantityAction === "increment" ? 1 : -1));
+    if (control) {
+      const id = control.dataset.productId;
+      setQuantity(id, (cart[id] || 0) + (control.dataset.quantityAction === "decrement" ? -1 : 1));
+      return;
+    }
+    const detailTrigger = event.target.closest("[data-product-detail]");
+    if (detailTrigger) openProductDetail(detailTrigger.dataset.productDetail);
   });
 
   function setQuantity(id, amount) {
@@ -240,14 +253,15 @@
     else delete cart[id];
     renderCatalog();
     renderCart();
+    if (selectedProductId) renderProductDetail(selectedProductId);
   }
 
   function productCard(product) {
     const quantity = cart[product.id] || 0;
     return `<article class="product-card">
       <span class="discount-badge">${product.discount ? `${product.discount}% OFF` : "BEST PRICE"}</span>
-      <button class="product-visual" type="button" aria-label="View ${product.name}">${product.visual}<span class="delivery-pill">10 MINS</span></button>
-      <button class="product-title" type="button">${product.name}</button>
+      <button class="product-visual" type="button" data-product-detail="${product.id}" aria-label="View ${product.name}">${product.visual}<span class="delivery-pill">10 MINS</span></button>
+      <button class="product-title" type="button" data-product-detail="${product.id}">${product.name}</button>
       <span class="product-size">${product.size}</span>
       <div class="product-price"><strong>₹${product.price}</strong><del>₹${product.mrp}</del></div>
       ${quantity ? `<div class="quantity-control"><button type="button" data-quantity-action="decrement" data-product-id="${product.id}" aria-label="Remove one">−</button><strong>${quantity}</strong><button type="button" data-quantity-action="increment" data-product-id="${product.id}" aria-label="Add one">+</button></div>` : `<button class="add-button" type="button" data-quantity-action="add" data-product-id="${product.id}">ADD</button>`}
@@ -283,6 +297,9 @@
       const matchesQuery = !query || `${product.name} ${product.size} ${categoryName}`.toLowerCase().includes(query);
       return matchesFilter && matchesQuery;
     });
+    if (sortMode === "price-low") filtered.sort((a, b) => a.price - b.price);
+    if (sortMode === "price-high") filtered.sort((a, b) => b.price - a.price);
+    if (sortMode === "discount") filtered.sort((a, b) => b.discount - a.discount);
     const category = categories.find((item) => item.key === activeFilter);
     $("#catalogTitle").textContent = query ? "Search results" : category ? category.name : activeFilter === "all" ? "Popular near you" : `${activeFilter[0].toUpperCase()}${activeFilter.slice(1)} picks`;
     $("#resultsLabel").textContent = query ? `${filtered.length} result${filtered.length === 1 ? "" : "s"} for “${$("#searchInput").value.trim()}”` : `${filtered.length} products available`;
@@ -312,6 +329,50 @@
   }
   renderCatalog();
   renderCart();
+  $("#sortSelect").addEventListener("change", (event) => {
+    sortMode = event.target.value;
+    renderCatalog();
+  });
+
+  function openProductDetail(id) {
+    selectedProductId = id;
+    renderProductDetail(id);
+    openDialog($("#productDialog"));
+  }
+
+  function renderProductDetail(id) {
+    const product = products.find((item) => item.id === id);
+    if (!product) return;
+    const details = productDetails[id] || {
+      manufacturer: product.name.split(" ").slice(0, 2).join(" "),
+      shelfLife: "See pack for best-before date",
+      packs: [[product.size, product.price]],
+      highlights: ["Quality checked for freshness", "Delivered to you in minutes"]
+    };
+    const selectedPack = details.packs.find(([size]) => size === product.size) || details.packs[0];
+    const quantity = cart[id] || 0;
+    $("#productDetailContent").innerHTML = `<span class="detail-visual">${product.visual}</span>
+      <span class="eyebrow">${product.category.toUpperCase()} · 10 MIN DELIVERY</span>
+      <h2 id="productDetailTitle">${product.name}</h2>
+      <p class="detail-manufacturer">Sold by ${details.manufacturer}</p>
+      <div class="detail-info"><span>Pack size</span><div class="pack-options">${details.packs.map(([size]) => `<button type="button" class="pack-option${size === selectedPack[0] ? " selected" : ""}" data-pack-size="${size}">${size}</button>`).join("")}</div></div>
+      <div class="detail-info"><span>Unit price</span><strong>₹${product.price} / ${product.size}</strong></div>
+      <div class="detail-info"><span>Shelf life</span><strong>${details.shelfLife}</strong></div>
+      <h3>Highlights</h3><ul class="detail-highlights">${details.highlights.map((highlight) => `<li>${highlight}</li>`).join("")}</ul>
+      ${quantity ? `<div class="quantity-control detail-quantity"><button type="button" data-quantity-action="decrement" data-product-id="${id}" aria-label="Remove one">−</button><strong>${quantity}</strong><button type="button" data-quantity-action="increment" data-product-id="${id}" aria-label="Add one">+</button></div>` : `<button class="primary-button detail-add" type="button" data-quantity-action="add" data-product-id="${id}">ADD TO CART</button>`}`;
+    $("#productDetailContent").onclick = (event) => {
+      const pack = event.target.closest("[data-pack-size]");
+      if (pack) {
+        $("#productDetailContent").querySelectorAll(".pack-option").forEach((option) => option.classList.toggle("selected", option === pack));
+        return;
+      }
+      const quantityAction = event.target.closest("[data-quantity-action]");
+      if (quantityAction) {
+        const amount = (cart[id] || 0) + (quantityAction.dataset.quantityAction === "decrement" ? -1 : 1);
+        setQuantity(id, amount);
+      }
+    };
+  }
 
   $("#cartTrigger").addEventListener("click", () => {
     $("#cartDrawer").classList.add("open");
