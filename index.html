@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8cb46">
+  <meta name="description" content="Fresh groceries and everyday essentials delivered in minutes.">
+  <title>blinkit | Groceries delivered in minutes</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#" aria-label="blinkit home" id="brandLink"><span>blink</span><strong>it</strong></a>
+      <button class="delivery-selector" id="locationTrigger" type="button" aria-haspopup="dialog">
+        <strong>Delivery in 10 minutes</strong>
+        <span id="headerAddress">Select your location <span aria-hidden="true">⌄</span></span>
+      </button>
+      <form class="search-wrap" id="searchForm" role="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" autocomplete="off" placeholder='Search "milk"' aria-label="Search products">
+        <button id="clearSearch" class="clear-search" type="button" aria-label="Clear search" hidden>×</button>
+      </form>
+      <div class="account-area">
+        <button class="header-login" id="loginTrigger" type="button">Login</button>
+        <div class="account-menu" id="accountMenu" hidden>
+          <strong id="accountName">My Account</strong>
+          <button type="button" id="addressesButton">Saved addresses</button>
+          <button type="button" id="ordersButton">Order history</button>
+          <button type="button" id="logoutButton">Log out</button>
+        </div>
+      </div>
+      <button class="cart-button" id="cartTrigger" type="button"><span aria-hidden="true">▣</span> My Cart <b id="cartCount">0</b></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero page-width" aria-label="Promotions">
+      <div class="hero-copy">
+        <span class="eyebrow">YOUR DAILY NEEDS, DELIVERED FAST</span>
+        <h1>Groceries delivered<br>in <em>10 minutes.</em></h1>
+        <p>Fresh picks, everyday essentials and a little joy at your doorstep.</p>
+        <button class="primary-button" type="button" data-filter="all">Shop now <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="hero-sun"></span><span class="hero-bag">🛍️</span>
+        <span class="floating-item item-orange">🍊</span><span class="floating-item item-milk">🥛</span>
+        <span class="floating-item item-leaf">🥬</span>
+      </div>
+    </section>
+
+    <section class="promo-grid page-width" aria-label="Quick services">
+      <button class="promo-card pharmacy-card" type="button" data-filter="pharma">
+        <span class="promo-copy"><small>HEALTH AT YOUR DOOR</small><strong>Pharmacy</strong><span>Up to 15% off</span></span><span class="promo-emoji" aria-hidden="true">🩺</span>
+      </button>
+      <button class="promo-card pet-card" type="button" data-filter="pet">
+        <span class="promo-copy"><small>FOR YOUR BEST FRIEND</small><strong>Pet Care</strong><span>Happy pets, always</span></span><span class="promo-emoji" aria-hidden="true">🐶</span>
+      </button>
+      <button class="promo-card baby-card" type="button" data-filter="baby">
+        <span class="promo-copy"><small>LITTLE THINGS, BIG LOVE</small><strong>Baby Care</strong><span>Gentle everyday care</span></span><span class="promo-emoji" aria-hidden="true">🍼</span>
+      </button>
+    </section>
+
+    <section class="catalog-section page-width" id="catalog">
+      <div class="section-heading">
+        <div><span class="eyebrow">FRESH FROM YOUR NEIGHBOURHOOD</span><h2 id="catalogTitle">Popular near you</h2></div>
+        <span class="catalog-note">Delivered in 10 minutes</span>
+      </div>
+      <div class="category-grid" id="categoryGrid" aria-label="Shop by category"></div>
+      <div class="catalog-toolbar">
+        <p id="resultsLabel">Your everyday essentials</p>
+        <label class="sort-control">Sort by
+          <select id="sortSelect" aria-label="Sort products">
+            <option value="relevance">Relevance</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+            <option value="discount">Discount</option>
+          </select>
+        </label>
+      </div>
+      <div id="productRows" class="product-rows"></div>
+      <div id="emptyState" class="empty-state" hidden><span aria-hidden="true">🔎</span><h3>No items found</h3><p>Try a different search or browse a category.</p><button class="text-button" type="button" data-filter="all">Show all products</button></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-width footer-content">
+      <a class="brand footer-brand" href="#" data-filter="all"><span>blink</span><strong>it</strong></a>
+      <p>Groceries and daily essentials, delivered at lightning speed.</p>
+      <small>© 2026 Blinkit clone demo. This is an independent, non-commercial frontend project.</small>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="dialog" id="locationDialog" role="dialog" aria-modal="true" aria-labelledby="locationTitle" hidden>
+      <button class="dialog-close" type="button" data-close aria-label="Close">×</button>
+      <span class="dialog-icon">📍</span><h2 id="locationTitle">Where should we deliver?</h2>
+      <p>Choose your city or enter a delivery address.</p>
+      <label class="field-label" for="citySelect">Popular cities</label>
+      <select id="citySelect" class="field-control">
+        <option value="">Select a city</option><option>Delhi</option><option>Mumbai</option><option>Bengaluru</option><option>Hyderabad</option><option>Pune</option><option>Chennai</option><option>Kolkata</option>
+      </select>
+      <label class="field-label" for="addressInput">Address or pincode</label>
+      <input id="addressInput" class="field-control" placeholder="e.g. Indiranagar, 560038">
+      <button id="detectLocation" class="secondary-button" type="button">◎ Detect my location</button>
+      <button id="saveLocation" class="primary-button full-button" type="button">Save location</button>
+      <p class="form-message" id="locationMessage" role="status"></p>
+    </section>
+    <section class="dialog" id="loginDialog" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+      <button class="dialog-close" type="button" data-close aria-label="Close">×</button>
+      <span class="dialog-icon">👋</span><h2 id="loginTitle">Login or sign up</h2>
+      <p>Enter your phone number to continue.</p>
+      <form id="loginForm">
+        <label class="field-label" for="phoneInput">Phone number</label>
+        <div class="phone-field"><span>+91</span><input id="phoneInput" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" required></div>
+        <div id="otpArea" hidden><label class="field-label" for="otpInput">One-time password</label><input id="otpInput" class="field-control" inputmode="numeric" maxlength="6" placeholder="Enter demo OTP 123456"></div>
+        <button id="loginSubmit" class="primary-button full-button" type="submit">Continue</button>
+      </form>
+      <p class="form-message" id="loginMessage" role="status"></p>
+    </section>
+    <section class="dialog" id="infoDialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle" hidden>
+      <button class="dialog-close" type="button" data-close aria-label="Close">×</button>
+      <h2 id="infoTitle">Your account</h2><div id="infoContent"></div>
+    </section>
+  </div>
+
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart" aria-hidden="true">
+    <div class="drawer-header"><div><h2>My Cart</h2><p id="drawerSubtitle">Your cart is waiting</p></div><button id="closeCart" class="dialog-close" type="button" aria-label="Close cart">×</button></div>
+    <div id="cartItems" class="cart-items"><div class="cart-empty"><span>🛒</span><h3>Your cart is empty</h3><p>Add some delicious groceries to get started.</p></div></div>
+    <div class="drawer-footer"><div class="drawer-total"><span>Subtotal</span><strong id="cartTotal">₹0</strong></div><button class="primary-button full-button" id="checkoutTrigger" type="button" disabled>Proceed to Pay</button></div>
+  </aside>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
