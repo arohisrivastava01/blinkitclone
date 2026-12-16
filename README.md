@@ -11,6 +11,10 @@ A responsive, front-end quick-commerce experience inspired by Blinkit, built wit
 - Checkout, order history, and animated order tracking
 - Mobile-friendly promotional content and multi-column footer
 
+## Branding
+
+The supplied Blinkit logo is stored at `assets/images/blinkit-logo.png` and is used in the header, footer, and site favicon. The logo keeps its square aspect ratio and scales for tablet and mobile layouts.
+
 ## Run locally
 
 Open `index.html` in a modern browser. No build step, framework, or external stylesheet is required.
