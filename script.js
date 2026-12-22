@@ -2,6 +2,17 @@
   "use strict";
 
   const $ = (selector) => document.querySelector(selector);
+  const storage = {
+    get(key) {
+      try { return localStorage.getItem(key); } catch (error) { return null; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, value); } catch (error) { showToast("Browser storage is unavailable."); }
+    },
+    remove(key) {
+      try { localStorage.removeItem(key); } catch (error) { showToast("Browser storage is unavailable."); }
+    }
+  };
   const modalBackdrop = $("#modalBackdrop");
   const dialogs = [$("#locationDialog"), $("#loginDialog"), $("#infoDialog"), $("#productDialog"), $("#checkoutDialog"), $("#trackingDialog")];
   const toast = $("#toast");
