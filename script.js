@@ -114,7 +114,14 @@
     try {
       const parsedOrders = JSON.parse(savedOrders);
       if (!Array.isArray(parsedOrders)) throw new TypeError("Saved order history must be a list.");
-      orderHistory = parsedOrders.filter((order) => order && typeof order.id === "string" && Array.isArray(order.items));
+      orderHistory = parsedOrders.filter((order) =>
+        order &&
+        typeof order.id === "string" &&
+        Array.isArray(order.items) &&
+        typeof order.address === "string" &&
+        Number.isFinite(order.createdAt) &&
+        Number.isFinite(order.total)
+      );
     } catch (error) {
       console.error("Could not restore saved order history.", error);
       showToast("Saved order history could not be loaded.");
