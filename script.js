@@ -337,7 +337,9 @@
   });
 
   function setQuantity(id, amount) {
-    if (amount > 0) cart[id] = amount;
+    if (!products.some((product) => product.id === id)) return;
+    const quantity = Math.max(0, Math.min(99, Math.floor(Number(amount) || 0)));
+    if (quantity > 0) cart[id] = quantity;
     else delete cart[id];
     storage.set("blinkit-cart", JSON.stringify(cart));
     renderCatalog();
