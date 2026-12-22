@@ -16,6 +16,7 @@
   const modalBackdrop = $("#modalBackdrop");
   const dialogs = [$("#locationDialog"), $("#loginDialog"), $("#infoDialog"), $("#productDialog"), $("#checkoutDialog"), $("#trackingDialog")];
   const toast = $("#toast");
+  let dialogTrigger = null;
   let toastTimer;
   let locationAddress = storage.get("blinkit-location") || "";
   let loggedInPhone = storage.get("blinkit-phone") || "";
@@ -132,9 +133,13 @@
   function closeDialogs() {
     modalBackdrop.hidden = true;
     dialogs.forEach((dialog) => { dialog.hidden = true; });
+    clearInterval(trackingTimer);
+    if (dialogTrigger && document.contains(dialogTrigger)) dialogTrigger.focus();
+    dialogTrigger = null;
   }
 
   function openDialog(dialog) {
+    if (modalBackdrop.hidden) dialogTrigger = document.activeElement;
     closeDialogs();
     modalBackdrop.hidden = false;
     dialog.hidden = false;
@@ -255,7 +260,10 @@
     if (event.target === modalBackdrop || event.target.closest("[data-close]")) closeDialogs();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeDialogs();
+    if (event.key === "Escape") {
+      closeDialogs();
+      closeCart();
+    }
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".account-area")) {
