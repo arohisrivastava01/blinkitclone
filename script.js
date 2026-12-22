@@ -17,14 +17,14 @@
   const dialogs = [$("#locationDialog"), $("#loginDialog"), $("#infoDialog"), $("#productDialog"), $("#checkoutDialog"), $("#trackingDialog")];
   const toast = $("#toast");
   let toastTimer;
-  let locationAddress = localStorage.getItem("blinkit-location") || "";
-  let loggedInPhone = localStorage.getItem("blinkit-phone") || "";
+  let locationAddress = storage.get("blinkit-location") || "";
+  let loggedInPhone = storage.get("blinkit-phone") || "";
   let query = "";
   let activeFilter = "all";
   let cart = {};
   let selectedProductId = "";
   let sortMode = "relevance";
-  let appliedCoupon = localStorage.getItem("blinkit-coupon") || "";
+  let appliedCoupon = storage.get("blinkit-coupon") || "";
   let deliveryTip = 0;
   let orderHistory = [];
   let trackingTimer = 0;
@@ -87,7 +87,7 @@
     { title: "Home & personal care", categories: ["cleaning", "home", "personal"] },
     { title: "Baby, wellness & pets", categories: ["baby", "pharma", "pet"] }
   ];
-  const savedCart = localStorage.getItem("blinkit-cart");
+  const savedCart = storage.get("blinkit-cart");
   if (savedCart) {
     try {
       const parsedCart = JSON.parse(savedCart);
@@ -101,14 +101,14 @@
     } catch (error) {
       console.error("Could not restore the saved cart.", error);
       showToast("Saved cart data could not be loaded.");
-      localStorage.removeItem("blinkit-cart");
+      storage.remove("blinkit-cart");
     }
   }
   if (appliedCoupon && !["BLINKIT50", "FIRST10"].includes(appliedCoupon)) {
-    localStorage.removeItem("blinkit-coupon");
+    storage.remove("blinkit-coupon");
     appliedCoupon = "";
   }
-  const savedOrders = localStorage.getItem("blinkit-orders");
+  const savedOrders = storage.get("blinkit-orders");
   if (savedOrders) {
     try {
       const parsedOrders = JSON.parse(savedOrders);
@@ -117,7 +117,7 @@
     } catch (error) {
       console.error("Could not restore saved order history.", error);
       showToast("Saved order history could not be loaded.");
-      localStorage.removeItem("blinkit-orders");
+      storage.remove("blinkit-orders");
     }
   }
   $("#footerCategories").innerHTML = categories.map((item) => `<a href="#catalog" data-filter="${item.key}">${item.name}</a>`).join("");
@@ -142,7 +142,7 @@
 
   function setLocation(value) {
     locationAddress = value;
-    localStorage.setItem("blinkit-location", value);
+    storage.set("blinkit-location", value);
     $("#headerAddress").innerHTML = `${escapeHtml(value || "Select your location")} <span aria-hidden="true">⌄</span>`;
     closeDialogs();
     showToast(value ? `Delivery location set to ${value}` : "Location cleared");
@@ -212,7 +212,7 @@
       return;
     }
     loggedInPhone = phone;
-    localStorage.setItem("blinkit-phone", phone);
+    storage.set("blinkit-phone", phone);
     $("#loginTrigger").textContent = "Account";
     $("#accountName").textContent = `+91 ${phone}`;
     closeDialogs();
@@ -224,7 +224,7 @@
   }
   $("#logoutButton").addEventListener("click", () => {
     loggedInPhone = "";
-    localStorage.removeItem("blinkit-phone");
+    storage.remove("blinkit-phone");
     $("#loginTrigger").textContent = "Login";
     $("#accountMenu").hidden = true;
     $("#loginTrigger").setAttribute("aria-expanded", "false");
@@ -322,7 +322,7 @@
   function setQuantity(id, amount) {
     if (amount > 0) cart[id] = amount;
     else delete cart[id];
-    localStorage.setItem("blinkit-cart", JSON.stringify(cart));
+    storage.set("blinkit-cart", JSON.stringify(cart));
     renderCatalog();
     renderCart();
     if (selectedProductId) renderProductDetail(selectedProductId);
@@ -402,7 +402,7 @@
     const code = $("#couponInput").value.trim().toUpperCase();
     if (!["BLINKIT50", "FIRST10"].includes(code)) {
       appliedCoupon = "";
-      localStorage.removeItem("blinkit-coupon");
+      storage.remove("blinkit-coupon");
       $("#couponMessage").textContent = "Enter a valid code: BLINKIT50 or FIRST10.";
       renderCart();
       return;
@@ -412,7 +412,7 @@
       return;
     }
     appliedCoupon = code;
-    localStorage.setItem("blinkit-coupon", code);
+    storage.set("blinkit-coupon", code);
     renderCart();
   });
   $("#couponInput").addEventListener("keydown", (event) => {
@@ -559,14 +559,14 @@
       })
     };
     orderHistory.unshift(order);
-    localStorage.setItem("blinkit-orders", JSON.stringify(orderHistory));
+    storage.set("blinkit-orders", JSON.stringify(orderHistory));
     locationAddress = address;
-    localStorage.setItem("blinkit-location", address);
+    storage.set("blinkit-location", address);
     $("#headerAddress").innerHTML = `${escapeHtml(address)} <span aria-hidden="true">⌄</span>`;
     cart = {};
-    localStorage.setItem("blinkit-cart", JSON.stringify(cart));
+    storage.set("blinkit-cart", JSON.stringify(cart));
     appliedCoupon = "";
-    localStorage.removeItem("blinkit-coupon");
+    storage.remove("blinkit-coupon");
     deliveryTip = 0;
     renderCart();
     closeDialogs();
@@ -613,7 +613,7 @@
     const savedOrder = orderHistory.find((item) => item.id === order.id);
     if (savedOrder && savedOrder.status !== order.status) {
       savedOrder.status = order.status;
-      localStorage.setItem("blinkit-orders", JSON.stringify(orderHistory));
+      storage.set("blinkit-orders", JSON.stringify(orderHistory));
     }
     if (currentStep === 3) clearInterval(trackingTimer);
   }
