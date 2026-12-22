@@ -17,8 +17,21 @@ The supplied Blinkit logo is stored at `assets/images/blinkit-logo.png` and is u
 
 ## Run locally
 
-Open `index.html` in a modern browser. No build step, framework, or external stylesheet is required.
+Open `index.html` in a modern browser. No build step, framework, package installation, or external stylesheet is required.
+
+Use a local static server if you prefer a URL-based development workflow:
+
+```powershell
+python -m http.server 8000
+```
+
+Then visit `http://localhost:8000`.
 
 ## Demo behavior
 
 Login and checkout use local demo interactions; no real authentication, payment, or delivery service is connected. Cart, location, and coupon details are stored in the browser's local storage.
+
+### Demo coupons
+
+- `BLINKIT50` gives ₹50 off orders with a ₹299 item subtotal.
+- `FIRST10` gives 10% off the item subtotal.
