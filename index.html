@@ -21,19 +21,19 @@
       </button>
       <form class="search-wrap" id="searchForm" role="search">
         <span aria-hidden="true">⌕</span>
-        <input id="searchInput" type="search" autocomplete="off" placeholder='Search "milk"' aria-label="Search products">
+        <input id="searchInput" type="search" autocomplete="off" enterkeyhint="search" placeholder='Search "milk"' aria-label="Search products">
         <button id="clearSearch" class="clear-search" type="button" aria-label="Clear search" hidden>×</button>
       </form>
       <div class="account-area">
-        <button class="header-login" id="loginTrigger" type="button">Login</button>
-        <div class="account-menu" id="accountMenu" hidden>
+        <button class="header-login" id="loginTrigger" type="button" aria-haspopup="true" aria-expanded="false">Login</button>
+        <div class="account-menu" id="accountMenu" role="menu" hidden>
           <strong id="accountName">My Account</strong>
           <button type="button" id="addressesButton">Saved addresses</button>
           <button type="button" id="ordersButton">Order history</button>
           <button type="button" id="logoutButton">Log out</button>
         </div>
       </div>
-      <button class="cart-button" id="cartTrigger" type="button"><span aria-hidden="true">▣</span> My Cart <b id="cartCount">0</b></button>
+      <button class="cart-button" id="cartTrigger" type="button" aria-controls="cartDrawer" aria-expanded="false"><span aria-hidden="true">▣</span> My Cart <b id="cartCount" aria-live="polite">0</b></button>
     </div>
   </header>
 
@@ -121,8 +121,8 @@
       <p>Enter your phone number to continue.</p>
       <form id="loginForm">
         <label class="field-label" for="phoneInput">Phone number</label>
-        <div class="phone-field"><span>+91</span><input id="phoneInput" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" required></div>
-        <div id="otpArea" hidden><label class="field-label" for="otpInput">One-time password</label><input id="otpInput" class="field-control" inputmode="numeric" maxlength="6" placeholder="Enter demo OTP 123456"></div>
+        <div class="phone-field"><span>+91</span><input id="phoneInput" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" required></div>
+        <div id="otpArea" hidden><label class="field-label" for="otpInput">One-time password</label><input id="otpInput" class="field-control" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter demo OTP 123456"></div>
         <button id="loginSubmit" class="primary-button full-button" type="submit">Continue</button>
       </form>
       <p class="form-message" id="loginMessage" role="status"></p>
