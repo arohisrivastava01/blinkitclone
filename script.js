@@ -175,6 +175,7 @@
   $("#loginTrigger").addEventListener("click", () => {
     if (loggedInPhone) {
       $("#accountMenu").hidden = !$("#accountMenu").hidden;
+      $("#loginTrigger").setAttribute("aria-expanded", String(!$("#accountMenu").hidden));
     } else {
       $("#otpArea").hidden = true;
       $("#loginMessage").textContent = "";
@@ -215,10 +216,12 @@
     localStorage.removeItem("blinkit-phone");
     $("#loginTrigger").textContent = "Login";
     $("#accountMenu").hidden = true;
+    $("#loginTrigger").setAttribute("aria-expanded", "false");
     showToast("Logged out");
   });
   $("#addressesButton").addEventListener("click", () => {
     $("#accountMenu").hidden = true;
+    $("#loginTrigger").setAttribute("aria-expanded", "false");
     $("#infoTitle").textContent = "Saved addresses";
     $("#infoContent").innerHTML = `<p>${locationAddress ? escapeHtml(locationAddress) : "No saved address yet."}</p><button class="secondary-button" type="button" id="editAddress">Choose delivery location</button>`;
     openDialog($("#infoDialog"));
@@ -226,6 +229,7 @@
   });
   $("#ordersButton").addEventListener("click", () => {
     $("#accountMenu").hidden = true;
+    $("#loginTrigger").setAttribute("aria-expanded", "false");
     $("#infoTitle").textContent = "Order history";
     renderOrderHistory();
     openDialog($("#infoDialog"));
@@ -243,7 +247,10 @@
     if (event.key === "Escape") closeDialogs();
   });
   document.addEventListener("click", (event) => {
-    if (!event.target.closest(".account-area")) $("#accountMenu").hidden = true;
+    if (!event.target.closest(".account-area")) {
+      $("#accountMenu").hidden = true;
+      $("#loginTrigger").setAttribute("aria-expanded", "false");
+    }
   });
 
   const hints = ["milk", "bread", "chips", "eggs"];
@@ -497,12 +504,14 @@
   $("#cartTrigger").addEventListener("click", () => {
     $("#cartDrawer").classList.add("open");
     $("#cartDrawer").setAttribute("aria-hidden", "false");
+    $("#cartTrigger").setAttribute("aria-expanded", "true");
     document.body.classList.add("drawer-open");
     $("#drawerBackdrop").hidden = false;
   });
   function closeCart() {
     $("#cartDrawer").classList.remove("open");
     $("#cartDrawer").setAttribute("aria-hidden", "true");
+    $("#cartTrigger").setAttribute("aria-expanded", "false");
     document.body.classList.remove("drawer-open");
     $("#drawerBackdrop").hidden = true;
   }
