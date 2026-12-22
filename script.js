@@ -139,8 +139,10 @@
   }
 
   function openDialog(dialog) {
-    if (modalBackdrop.hidden) dialogTrigger = document.activeElement;
+    const shouldRestoreTrigger = modalBackdrop.hidden;
+    const trigger = shouldRestoreTrigger ? document.activeElement : dialogTrigger;
     closeDialogs();
+    dialogTrigger = trigger;
     modalBackdrop.hidden = false;
     dialog.hidden = false;
   }
@@ -533,6 +535,7 @@
     $("#cartTrigger").setAttribute("aria-expanded", "false");
     document.body.classList.remove("drawer-open");
     $("#drawerBackdrop").hidden = true;
+    $("#cartTrigger").focus();
   }
   $("#closeCart").addEventListener("click", closeCart);
   $("#drawerBackdrop").addEventListener("click", closeCart);
